@@ -43,7 +43,6 @@ from app.config import ML_ENABLED, ML_MODEL_PATH
 logger = logging.getLogger(__name__)
 
 # Maximum transactions to process (performance requirement: <= 30s)
-MAX_TRANSACTIONS = int(os.getenv("MAX_TRANSACTIONS", "10000"))
 ANOMALY_SKIP_TX_THRESHOLD = int(os.getenv("ANOMALY_SKIP_TX_THRESHOLD", "3000"))
 CENTRALITY_SKIP_TX_THRESHOLD = int(os.getenv("CENTRALITY_SKIP_TX_THRESHOLD", "500"))
 MAX_GRAPH_NODES_RESPONSE = int(os.getenv("MAX_GRAPH_NODES_RESPONSE", "1000"))
@@ -892,36 +891,19 @@ class ProcessingService:
             min_suspicion_score=output_score_threshold,
         )
         _mark_stage("format_output")
-        # Expose backend-driven evaluation metrics for Analytics.
+        # These values describe the current upload. Labeled model evaluation is offline.
         accounts_data = list(normalized.values())
-        if accounts_data:
-            rule_vals = np.array([float(a.get("rule_risk_score", 0.0)) for a in accounts_data], dtype=float)
-            ml_vals = np.array([float(a.get("ml_risk_score", 0.0)) for a in accounts_data], dtype=float)
-            total_avg = float(np.mean([float(a.get("final_risk_score", 0.0)) for a in accounts_data])) * 100.0
-            rule_avg = float(np.mean(rule_vals)) * 100.0
-            ml_avg = float(np.mean(ml_vals)) * 100.0
-        else:
-            rule_avg = 0.0
-            ml_avg = 0.0
-            total_avg = 0.0
 
-        if model_metadata.get("rule_based_accuracy") is not None:
-            rule_avg = float(model_metadata["rule_based_accuracy"])
-        if model_metadata.get("accuracy") is not None:
-            ml_avg = float(model_metadata["accuracy"])
-        if model_metadata.get("hybrid_accuracy") is not None:
-            total_avg = float(model_metadata["hybrid_accuracy"])
-        elif model_metadata.get("total_accuracy") is not None:
-            total_avg = float(model_metadata["total_accuracy"])
+        def average_risk(field: str) -> float | None:
+            if not accounts_data:
+                return None
+            values = [float(account.get(field, 0.0)) for account in accounts_data]
+            return round(float(np.clip(np.mean(values) * 100, 0, 100)), 2)
 
-        rule_avg = max(0.0, min(100.0, rule_avg))
-        ml_avg = max(0.0, min(100.0, ml_avg))
-        total_avg = max(0.0, min(100.0, total_avg))
-        ml_available = bool(ml_scores or model_metadata)
-        res["summary"]["rule_based_accuracy"] = round(rule_avg, 2)
-        res["summary"]["ml_model_accuracy"] = round(ml_avg, 2)
-        res["summary"]["total_accuracy"] = round(total_avg, 2)
-        res["summary"]["ml_model_available"] = ml_available
+        res["summary"]["mean_rule_risk"] = average_risk("rule_risk_score")
+        res["summary"]["mean_ml_risk"] = average_risk("ml_risk_score") if ml_scores else None
+        res["summary"]["mean_final_risk"] = average_risk("final_risk_score")
+        res["summary"]["ml_model_available"] = bool(ml_scores)
         res["summary"]["output_score_threshold"] = round(output_score_threshold, 2)
         res["summary"]["network_connectivity"] = conn_metrics
         res["summary"]["stage_timings_seconds"] = stage_timings

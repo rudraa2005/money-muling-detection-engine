@@ -71,11 +71,10 @@ Thumbs.db
 desktop.ini
 
 ############################
-# Node (For Future Frontend)
+# Node and frontend
 ############################
 
 node_modules/
-package-lock.json
 yarn.lock
 pnpm-lock.yaml
 
@@ -121,3 +120,6 @@ pnpm-lock.yaml
 ############################
 
 data_samples/*.csv
+
+# Generated benchmark reports
+backend/data/*_output*.json
