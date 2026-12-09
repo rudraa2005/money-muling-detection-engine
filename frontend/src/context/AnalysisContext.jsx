@@ -10,6 +10,7 @@ export function AnalysisProvider({ children }) {
   const [health, setHealth] = useState(null)
   const [isUploading, setIsUploading] = useState(false)
   const [error, setError] = useState(null)
+  const [historyEnabled, setHistoryEnabled] = useState(null)
   const [historyError, setHistoryError] = useState(null)
   const [isHistoryLoading, setIsHistoryLoading] = useState(false)
 
@@ -36,6 +37,7 @@ export function AnalysisProvider({ children }) {
     setIsHistoryLoading(true)
     try {
       const data = await fetchHistory()
+      setHistoryEnabled(data?.status !== "disabled")
       setHistory(Array.isArray(data?.items) ? data.items : [])
       setHistoryError(null)
     } catch (err) {
@@ -86,6 +88,7 @@ export function AnalysisProvider({ children }) {
     health,
     isUploading,
     error,
+    historyEnabled,
     historyError,
     isHistoryLoading,
     uploadAndAnalyze,

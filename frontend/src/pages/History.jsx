@@ -30,7 +30,7 @@ function formatDate(iso) {
 export default function History() {
   const [selectedReport, setSelectedReport] = useState(null)
   const [loadingId, setLoadingId] = useState(null)
-  const { history, refreshHistory, getHistoryReport, historyError, isHistoryLoading } = useAnalysis()
+  const { history, refreshHistory, getHistoryReport, historyEnabled, historyError, isHistoryLoading } = useAnalysis()
 
   useEffect(() => {
     refreshHistory()
@@ -113,7 +113,9 @@ export default function History() {
                   {history.length === 0 && !isHistoryLoading && !historyError && (
                     <tr>
                       <td colSpan={7} className="py-10 px-6 text-center text-slate-400">
-                        No history yet. Upload and analyze a CSV to create records.
+                        {historyEnabled === false
+                          ? 'Upload history is disabled for this demo.'
+                          : 'No history yet. Upload and analyze a CSV to create records.'}
                       </td>
                     </tr>
                   )}

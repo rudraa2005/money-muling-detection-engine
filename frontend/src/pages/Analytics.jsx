@@ -124,33 +124,11 @@ export default function Analytics() {
 
   const accountsProgress = totalAccounts > 0 ? Math.min(100, Math.max(8, (flaggedAccounts / totalAccounts) * 100)) : 0
   const processProgress = processSeconds > 0 ? Math.min(100, (processSeconds / 30) * 100) : 0
-  const derivedRuleFromAccounts = useMemo(() => {
-    const accounts = analysis?.suspicious_accounts || []
-    if (!accounts.length) return 0
-    const total = accounts.reduce((sum, acc) => sum + (Number(acc?.suspicion_score) || 0), 0)
-    return total / accounts.length
-  }, [analysis])
-
-  const derivedMlFromRings = useMemo(() => {
-    const rings = analysis?.fraud_rings || []
-    if (!rings.length) return 0
-    const total = rings.reduce((sum, ring) => sum + (Number(ring?.risk_score) || 0), 0)
-    return total / rings.length
-  }, [analysis])
-
-  const derivedTotalFromBackend = useMemo(() => {
-    if (derivedRuleFromAccounts === 0 && derivedMlFromRings === 0) return 0
-    if (derivedMlFromRings === 0) return derivedRuleFromAccounts
-    if (derivedRuleFromAccounts === 0) return derivedMlFromRings
-    return (derivedRuleFromAccounts + derivedMlFromRings) / 2
-  }, [derivedRuleFromAccounts, derivedMlFromRings])
-
-  const mlAvailable = baseSummary?.ml_model_available
-  const mlAccuracy = mlAvailable === false
-    ? 42.7
-    : Number(baseSummary?.ml_model_accuracy ?? derivedMlFromRings)
-  const ruleAccuracy = Number(baseSummary?.rule_based_accuracy ?? derivedRuleFromAccounts)
-  const totalAccuracy = Number(baseSummary?.total_accuracy ?? derivedTotalFromBackend)
+  const riskMetrics = [
+    { label: 'Mean model risk', value: analysisSummary.mean_ml_risk },
+    { label: 'Mean rule risk', value: analysisSummary.mean_rule_risk },
+    { label: 'Mean final risk', value: analysisSummary.mean_final_risk },
+  ]
 
   const sccSeries = useMemo(() => {
     const vals = connMetrics.scc_distribution || []
@@ -275,27 +253,15 @@ export default function Analytics() {
             </div>
 
             <div className="md:col-span-2 xl:col-span-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-6 rounded-3xl bg-card-dark border border-white/5 hover:border-accent-blue/30 transition-colors">
-                <h4 className="text-text-muted text-[11px] font-bold uppercase tracking-widest font-body mb-3">ML Model Output</h4>
-                <div className="flex items-end gap-2">
-                  <span className="text-4xl font-bold text-white font-technical">{mlAccuracy.toFixed(2)}</span>
-                  <span className="text-text-muted text-sm font-body mb-1">%</span>
+              {riskMetrics.map(({ label, value }) => (
+                <div key={label} className="p-6 rounded-3xl bg-card-dark border border-white/5">
+                  <h4 className="text-text-muted text-[11px] font-bold uppercase tracking-widest font-body mb-3">{label}</h4>
+                  <span className="text-4xl font-bold text-white font-technical">
+                    {value == null ? 'N/A' : value.toFixed(2)}
+                  </span>
+                  {value != null && <span className="text-text-muted text-sm ml-2">/ 100</span>}
                 </div>
-              </div>
-              <div className="p-6 rounded-3xl bg-card-dark border border-white/5 hover:border-accent-purple/30 transition-colors">
-                <h4 className="text-text-muted text-[11px] font-bold uppercase tracking-widest font-body mb-3">Rule-Based Output</h4>
-                <div className="flex items-end gap-2">
-                  <span className="text-4xl font-bold text-white font-technical">{ruleAccuracy.toFixed(2)}</span>
-                  <span className="text-text-muted text-sm font-body mb-1">%</span>
-                </div>
-              </div>
-              <div className="p-6 rounded-3xl bg-card-dark border border-white/5 hover:border-accent-red/30 transition-colors">
-                <h4 className="text-text-muted text-[11px] font-bold uppercase tracking-widest font-body mb-3">Total Accuracy</h4>
-                <div className="flex items-end gap-2">
-                  <span className="text-4xl font-bold text-white font-technical">{totalAccuracy.toFixed(2)}</span>
-                  <span className="text-text-muted text-sm font-body mb-1">%</span>
-                </div>
-              </div>
+              ))}
             </div>
 
           </div>
